@@ -1,4 +1,5 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 type Box = (
   m: T.Material,
@@ -23,6 +24,8 @@ type Add = (
   rz?: number,
 ) => void;
 interface Workshop {
+  glacier: T.MeshStandardMaterial;
+  upholstery: T.Material;
   add: Add;
   box: Box;
   cyl: (
@@ -76,24 +79,104 @@ function manuscript() {
     ctx.fillStyle = "#70402d";
     ctx.font = "italic 52px Georgia";
     ctx.fillText(start ? "C" : "S", start + 51, 104);
+    const words = [
+      "caelum",
+      "stellae",
+      "lumen",
+      "mare",
+      "umbrae",
+      "aurora",
+      "arcus",
+      "terra",
+    ];
+    ctx.font = "italic 14px Georgia, serif";
     for (let row = 0; row < 21; row++) {
       const x = start + (row < 3 ? 99 : 52),
         y = 66 + row * 19;
-      for (let n = 0; n < 8; n++) {
-        const step = (start + 327 - x) / 8;
-        ctx.fillStyle = row % 7 === 0 ? "#973d37" : "#554435";
-        ctx.fillRect(
-          x + n * step,
-          y,
-          step * (0.56 + 0.28 * Math.abs(Math.sin(n * 2.8 + row))),
-          2.7,
-        );
-      }
+      ctx.fillStyle = row % 7 === 0 ? "#973d37" : "#554435";
+      const line = Array.from(
+        { length: row < 3 ? 5 : 7 },
+        (_, n) => words[(row * 3 + n * 5 + (start ? 1 : 0)) % words.length],
+      ).join(" ");
+      ctx.fillText(line, x, y + 5, start + 324 - x);
     }
+    const gutter = ctx.createLinearGradient(start, 0, start + 384, 0);
+    const fold = start === 0 ? 1 : 0;
+    gutter.addColorStop(fold, "rgba(71,42,16,.45)");
+    gutter.addColorStop(start === 0 ? 0.88 : 0.12, "rgba(71,42,16,0)");
+    ctx.fillStyle = gutter;
+    ctx.fillRect(start, 0, 384, 512);
   }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   return new T.MeshStandardMaterial({ map, roughness: 0.95 });
+}
+
+// Rounded striations and sheared crests follow the direction of glacier flow.
+function iceRib(phase: number) {
+  const geometry = new T.SphereGeometry(1, 36, 24);
+  const pos = geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i);
+    const angle = Math.atan2(z, x);
+    const flute =
+      1 +
+      0.18 * Math.sin(angle * 5 + y * 1.8 + phase) +
+      0.07 * Math.sin(angle * 9 - y * 3);
+    pos.setXYZ(
+      i,
+      x * flute + 0.32 * y * y,
+      y,
+      z * flute + 0.23 * y * Math.sin(phase),
+    );
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function valleyPrint() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 400;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#e8d8b7";
+  ctx.fillRect(0, 0, 640, 400);
+  ctx.strokeStyle = "#655346";
+  ctx.strokeRect(32, 28, 576, 344);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(43, 40, 554, 318);
+  ctx.clip();
+  ctx.beginPath();
+  ctx.arc(464, 98, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  // Parallel copperplate cuts describe rows of hills below the volcanic peak.
+  for (let ridge = 0; ridge < 4; ridge++) {
+    const height = (x: number) =>
+      174 +
+      ridge * 44 +
+      19 * Math.sin(x * 0.017 + ridge * 1.6) -
+      (84 - ridge * 16) * Math.exp(-Math.abs(x - 248) / 49);
+    ctx.beginPath();
+    for (let x = 40; x <= 600; x += 2) {
+      if (x === 40) ctx.moveTo(x, height(x));
+      else ctx.lineTo(x, height(x));
+    }
+    ctx.stroke();
+    for (let x = 39; x < 603; x += 4) {
+      const length = 3 + 15 * (1 + Math.sin(x * 0.024 + ridge));
+      ctx.beginPath();
+      ctx.moveTo(x, height(x) + 2);
+      ctx.lineTo(x - length * 0.57, height(x) + length);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({ map, roughness: 0.87 });
 }
 
 export function furnishWorldwebRoom(
@@ -113,6 +196,8 @@ export function furnishWorldwebRoom(
     linen,
     leather,
     glow,
+    glacier,
+    upholstery,
   }: Workshop,
 ) {
   const pi = Math.PI;
@@ -136,11 +221,13 @@ export function furnishWorldwebRoom(
         for (const dz of [-0.5, 0.5])
           box(wood, x + dx, 0.51, z + dz, 0.12, 1.02, 0.14);
       add(board, wood, x, 1.09, z, 2.63, 0.13, 1.58, -0.14);
+      add(board, leather, x, 1.165, z, 1.45, 0.053, 0.96, -0.14);
+      add(board, ivory, x, 1.199, z, 1.38, 0.048, 0.9, -0.14);
       add(
         new T.PlaneGeometry(1.35, 0.89),
         vellum,
         x,
-        1.164,
+        1.228,
         z,
         1,
         1,
@@ -169,10 +256,9 @@ export function furnishWorldwebRoom(
       add(new T.SphereGeometry(0.14, 16, 12), glow, 6.9, 2.77, z);
     }
   } else if (id === "barnard") {
-    const cloth = new T.MeshStandardMaterial({
-      color: "#607368",
-      roughness: 0.97,
-    });
+    const seat = new RoundedBoxGeometry(1.04, 0.29, 0.92, 4, 0.105);
+    const back = new RoundedBoxGeometry(1.04, 0.75, 0.3, 4, 0.12);
+    const arm = new RoundedBoxGeometry(0.22, 0.28, 1.08, 4, 0.09);
     box(wood, 0, 4.98, 0, 16, 0.2, 14);
     for (const x of [-7.8, 7.8]) {
       box(wood, x, 0.49, 0, 0.16, 0.98, 14);
@@ -187,11 +273,15 @@ export function furnishWorldwebRoom(
     for (let x = -7.5; x < 8; x += 2.5) box(wood, x, 2.92, 6.91, 0.14, 4, 0.16);
     for (const z of [-2.2, 1.4]) {
       const s = Math.sign(z);
-      box(wood, -4.25, 0.28, z, 3.24, 0.28, 1.16);
-      box(cloth, -4.25, 0.87, z + s * 0.49, 3.24, 0.98, 0.23);
-      for (const x of [-5.27, -4.25, -3.23])
-        box(cloth, x, 0.54, z, 1.0, 0.26, 0.93);
-      for (const x of [-5.85, -2.65]) box(wood, x, 0.68, z, 0.11, 0.53, 1.15);
+      box(wood, -4.25, 0.33, z, 3.24, 0.18, 1.08);
+      for (const x of [-5.28, -4.25, -3.22]) {
+        add(seat, upholstery, x, 0.54, z - s * 0.04);
+        add(back, upholstery, x, 0.83, z + s * 0.45, 1, 1, 1, s * 0.16);
+      }
+      for (const x of [-5.85, -2.65]) {
+        add(arm, upholstery, x, 0.72, z);
+        for (const dz of [-0.41, 0.41]) cyl(wood, x, 0.35, z + dz, 0.065, 0.7);
+      }
       solid(-4.25, z, 3.36, 1.2);
     }
     cyl(wood, -4.25, 0.53, -0.4, 0.83, 0.1);
@@ -240,6 +330,17 @@ export function furnishWorldwebRoom(
     box(black, x, 2.03, z, 2.31, 0.18, 1.18);
     box(brass, x, 1.13, z + 0.2, 2.47, 0.09, 1.88);
     box(ivory, x, 1.19, z + 0.41, 1.77, 0.024, 1.02);
+    add(
+      new T.PlaneGeometry(1.66, 0.98),
+      valleyPrint(),
+      x,
+      1.204,
+      z + 0.41,
+      1,
+      1,
+      1,
+      -pi / 2,
+    );
     add(board, brass, x, 3.24, z, 2.08, 0.07, 0.07, 0, 0.4);
     solid(x, z, 3.5, 2.63);
     for (let k = 0; k < 5; k++) {
@@ -260,33 +361,23 @@ export function furnishWorldwebRoom(
     exhibit("vintage_cabinet_01", 5.93, 0, 3.09, 1.15, -pi / 2);
     solid(5.93, 3.09, 1.22, 2.6);
   } else if (id === "septem") {
-    const ice = new T.MeshPhysicalMaterial({
-      color: "#a2dce8",
-      roughness: 0.22,
-      metalness: 0.13,
-      clearcoat: 0.7,
-      flatShading: true,
-    });
-    const core = new T.MeshPhysicalMaterial({
-      color: "#79bed5",
-      roughness: 0.26,
-      metalness: 0.19,
-      clearcoat: 0.52,
-    });
+    const core = glacier.clone();
+    core.color.set("#c8e8e9");
+    core.normalScale.set(0.25, 0.25);
     // Ribs of fractured ice sit outside the usable deck; the river remains visible between them.
     for (const side of [-1, 1])
       for (let i = 0; i < 7; i++) {
         const z = -6.5 + i * 2.12,
           h = 2.1 + 0.8 * Math.sin(i * 1.8);
         add(
-          new T.IcosahedronGeometry(1, 1),
-          ice,
-          side * 8.4,
-          h * 0.51,
+          iceRib(i * 0.83 + side),
+          glacier,
+          side * (8.7 + 0.45 * Math.sin(i * 1.9)),
+          h * 0.36,
           z,
-          1.04,
-          h,
-          1.18,
+          0.94,
+          h * 0.9,
+          0.86,
           0.15,
           i * 0.91,
           side * 0.13,
