@@ -87,6 +87,14 @@ export const rooms = [
     description: "グランドピアノの向こうでテティス河に首都の灯が映る。海図室へ通じる門からは昼の海がのぞく。",
     color: "#b6a4d2",
   },
+  {
+    world: "T’ien Shan",
+    room: "岩峰の茶室（創作）",
+    en: "Pinnacle Tea Room",
+    id: "tienshan",
+    description: "岩峰に掛かる木造の茶室。格子窓の下には毒の雲海が広がり、遠い峰に山上の集落が見える。",
+    color: "#d5c59a",
+  },
 ];
 export const art = (id: string) =>
   import.meta.env.BASE_URL + "worlds/" + id + ".webp";

@@ -28,6 +28,7 @@ const lightColors: Record<string, string> = {
   grove: "#ffdd9c",
   hebron: "#fff1d5",
   maui: "#ffecd3",
+  tienshan: "#f5d5b6",
   tau: "#b5c8f1",
 };
 export async function buildResidence(renderer: T.WebGLRenderer) {
@@ -1269,6 +1270,99 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         lamp.position.set(6.6, 2.3, z);
         scene.add(lamp);
       }
+    }
+    if (id === "tienshan") {
+      // Low walls frame the cloud sea from a seated guest's eye line.
+      for (const x of [-7.75, 7.75]) {
+        box(stone, x, 0.31, 0, 0.44, 0.62, 14);
+        for (const z of [-6.6, -3.3, 0, 3.3, 6.6]) {
+          box(wood, x, 2.64, z, 0.19, 4.4, 0.21);
+          box(antique, x, 4.57, z, 0.58, 0.21, 0.57);
+          solid(x, z, 0.45, 0.48);
+        }
+        box(wood, x, 4.85, 0, 0.32, 0.27, 14.3);
+        for (const y of [0.92, 1.27, 4.05])
+          box(wood, x, y, 0, 0.11, 0.09, 13.9);
+        for (let z = -6.8; z < 7; z += 0.56)
+          box(wood, x, 1.06, z, 0.07, 0.86, 0.055);
+      }
+      for (const z of [-6.6, -3.3, 0, 3.3, 6.6])
+        box(wood, 0, 4.99, z, 16, 0.22, 0.21);
+      for (const side of [-1, 1]) {
+        const rise = 0.24;
+        add(
+          unitBox,
+          wood,
+          side * 4.14,
+          5.85,
+          0,
+          8.7,
+          0.14,
+          15.3,
+          0,
+          0,
+          -side * rise,
+        );
+        for (let z = -7.48; z < 7.5; z += 0.45)
+          add(
+            unitBox,
+            dark,
+            side * 4.14,
+            5.95,
+            z,
+            8.72,
+            0.1,
+            0.095,
+            0,
+            0,
+            -side * rise,
+          );
+      }
+      box(wood, 0, 6.98, 0, 0.29, 0.23, 15.35);
+      const clay = standard("#6b4335", 0, 0.48),
+        cushion = standard("#773b34", 0, 0.95);
+      for (const z of [-1.5, 2.1]) {
+        box(wood, -4.08, 0.48, z, 2.65, 0.14, 1.48);
+        for (const dx of [-1.06, 1.06])
+          for (const dz of [-0.54, 0.54])
+            box(wood, -4.08 + dx, 0.22, z + dz, 0.13, 0.43, 0.13);
+        solid(-4.08, z, 2.7, 1.5);
+        for (const side of [-1, 1]) {
+          box(cushion, -4.08, 0.13, z + side * 1.17, 0.92, 0.24, 0.68);
+          solid(-4.08, z + side * 1.17, 0.92, 0.68);
+          lathe(
+            ivory,
+            -4.08,
+            z + side * 0.37,
+            [
+              [0.06, 0],
+              [0.1, 0.03],
+              [0.13, 0.14],
+              [0.115, 0.14],
+              [0.08, 0.055],
+            ],
+            0.56,
+          );
+        }
+        add(ball, clay, -4.68, 0.77, z, 0.26, 0.2, 0.23);
+        cyl(clay, -4.68, 0.964, z, 0.15, 0.045);
+        add(new T.TorusGeometry(0.17, 0.033, 10, 32), clay, -4.96, 0.81, z);
+        add(
+          new T.ConeGeometry(0.084, 0.32, 24),
+          clay,
+          -4.43,
+          0.83,
+          z,
+          1,
+          1,
+          1,
+          0,
+          0,
+          -0.99,
+        );
+      }
+      box(stone, 0, 0.32, 6.85, 16, 0.64, 0.32);
+      box(wood, 0, 0.72, 6.85, 16, 0.15, 0.41);
     }
     if (id === "mare") scene.add(ocean());
     for (const [mat, geos] of batches) {
