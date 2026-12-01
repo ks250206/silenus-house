@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gateX, HALF_DEPTH, PORTAL_RADIUS, type Obstacle } from "./walk";
 import { libraryStairs } from "./stairs";
+import { furnishWorldwebRoom } from "./worldwebRooms";
 import { seaChart } from "./seaChart";
 import { ocean } from "./ocean";
 import { rooms, art } from "./rooms";
@@ -30,6 +31,10 @@ const lightColors: Record<string, string> = {
   maui: "#ffecd3",
   tienshan: "#f5d5b6",
   tau: "#b5c8f1",
+  pacem: "#f6dac6",
+  barnard: "#ffceaa",
+  atelier: "#ffe3b6",
+  septem: "#a7daf7",
 };
 export async function buildResidence(renderer: T.WebGLRenderer) {
   const loader = new T.TextureLoader();
@@ -180,7 +185,17 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       id === "vector" ? -0.3 : -0.5,
     );
     if (id === "vector") sky.wrapS = T.RepeatWrapping;
-    if (["maui", "tau", "tienshan"].includes(id)) {
+    if (
+      [
+        "maui",
+        "tau",
+        "tienshan",
+        "pacem",
+        "barnard",
+        "atelier",
+        "septem",
+      ].includes(id)
+    ) {
       // Mirror once around the horizon and preserve the panorama's aspect ratio at eye level.
       const aspect = sky.image.width / sky.image.height;
       sky.repeat.set(2, aspect);
@@ -222,6 +237,11 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       "hebron",
       "maui",
       "tau",
+      "tienshan",
+      "pacem",
+      "barnard",
+      "atelier",
+      "septem",
     ].includes(id)
       ? 1024
       : 2048;
@@ -1370,6 +1390,22 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       box(stone, 0, 0.32, 6.85, 16, 0.64, 0.32);
       box(wood, 0, 0.72, 6.85, 16, 0.15, 0.41);
     }
+    furnishWorldwebRoom(id, {
+      add,
+      box,
+      cyl,
+      solid,
+      exhibit,
+      arcade,
+      wood,
+      stone,
+      brass,
+      ivory,
+      black,
+      linen,
+      leather,
+      glow,
+    });
     if (id === "mare") scene.add(ocean());
     for (const [mat, geos] of batches) {
       // Primitive geometries share position, UV and normal channels. Normalize indexing for extrusion.
