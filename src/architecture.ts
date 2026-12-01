@@ -180,6 +180,12 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       id === "vector" ? -0.3 : -0.5,
     );
     if (id === "vector") sky.wrapS = T.RepeatWrapping;
+    if (["maui", "tau", "tienshan"].includes(id)) {
+      // Mirror once around the horizon and preserve the panorama's aspect ratio at eye level.
+      const aspect = sky.image.width / sky.image.height;
+      sky.repeat.set(2, aspect);
+      sky.offset.set(0, (1 - aspect) / 2);
+    }
     const skyDome = new T.Mesh(
       new T.SphereGeometry(1, 64, 32),
       new T.MeshBasicMaterial({
