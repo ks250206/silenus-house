@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gateX, HALF_DEPTH, PORTAL_RADIUS, type Obstacle } from "./walk";
 import { libraryStairs } from "./stairs";
+import { seaChart } from "./seaChart";
 import { ocean } from "./ocean";
 import { rooms, art } from "./rooms";
 
@@ -26,6 +27,8 @@ const lightColors: Record<string, string> = {
   kushpat: "#efdee7",
   grove: "#ffdd9c",
   hebron: "#fff1d5",
+  maui: "#ffecd3",
+  tau: "#b5c8f1",
 };
 export async function buildResidence(renderer: T.WebGLRenderer) {
   const loader = new T.TextureLoader();
@@ -201,11 +204,18 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     scene.add(hemi);
     const sun = new T.DirectionalLight(
       lightColors[id],
-      id === "lusus" ? 1.4 : 2.95,
+      id === "tau" ? 0.85 : id === "lusus" ? 1.4 : 2.95,
     );
     sun.position.set(14, 11, -9);
     sun.castShadow = true;
-    const shadowSize = ["nordholm", "kushpat", "grove", "hebron"].includes(id)
+    const shadowSize = [
+      "nordholm",
+      "kushpat",
+      "grove",
+      "hebron",
+      "maui",
+      "tau",
+    ].includes(id)
       ? 1024
       : 2048;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -350,7 +360,11 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     }
     // The grille, furniture and trim are batched by finish after construction.
     const floor =
-      id === "mare" || id === "grove" ? wood : id === "lusus" ? black : stone;
+      id === "mare" || id === "grove" || id === "maui"
+        ? wood
+        : id === "lusus"
+          ? black
+          : stone;
     for (let ix = 0; ix < 8; ix++)
       for (let iz = 0; iz < 7; iz++)
         box(floor, -7 + ix * 2, -0.095, -6 + iz * 2, 1.993, 0.18, 1.993);
@@ -1096,6 +1110,165 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         this.rotation.z = 0.009 * Math.sin(performance.now() * 0.00058);
         centerSky.apply(this, args);
       };
+    }
+    if (id === "maui") {
+      // An open navigation deck with a curved sailcloth canopy.
+      for (const x of [-7.75, 7.75]) {
+        for (const z of [-6.5, -2.1, 2.1, 6.5]) {
+          cyl(wood, x, 2.38, z, 0.115, 4.76);
+          for (const y of [0.42, 1.1, 4.48]) cyl(brass, x, y, z, 0.135, 0.065);
+          solid(x, z, 0.3, 0.3);
+        }
+        for (const y of [0.48, 1.07, 4.67])
+          box(wood, x, y, 0, 0.14, 0.09, 13.6);
+      }
+      for (const z of [-5.9, 0.4]) {
+        const canopy = new T.PlaneGeometry(15.7, 5.8, 24, 8);
+        canopy.rotateX(-PI / 2);
+        const vertices = canopy.attributes.position;
+        for (let i = 0; i < vertices.count; i++) {
+          const x = vertices.getX(i),
+            dz = vertices.getZ(i);
+          vertices.setY(
+            i,
+            0.95 * Math.cos((x * Math.PI) / 15.7) + 0.14 * Math.cos(dz * 1.09),
+          );
+        }
+        canopy.computeVertexNormals();
+        add(
+          canopy,
+          new T.MeshStandardMaterial({
+            color: "#ebdfbc",
+            side: T.DoubleSide,
+            roughness: 1,
+          }),
+          0,
+          4.65,
+          z + 1.8,
+        );
+      }
+      const tx = -3.55,
+        tz = 0.12;
+      box(wood, tx, 1.04, tz, 3.8, 0.16, 2.52);
+      for (const x of [-5.12, -1.98])
+        for (const z of [-0.87, 1.11]) cyl(wood, x, 0.5, z, 0.09, 1.0);
+      add(
+        new T.PlaneGeometry(2.92, 1.86),
+        seaChart(),
+        tx,
+        1.126,
+        tz,
+        1,
+        1,
+        1,
+        -PI / 2,
+      );
+      for (const x of [tx - 1.56, tx + 1.56])
+        add(cylinder, ivory, x, 1.2, tz, 0.09, 2.05, 0.09, PI / 2);
+      solid(tx, tz, 3.85, 2.56);
+      // Ship's compass with a brass gimbal and graduated compass rose.
+      const cx = -5.25,
+        cz = -3.45;
+      cyl(wood, cx, 0.49, cz, 0.32, 0.98);
+      cyl(brass, cx, 1.04, cz, 0.54, 0.16);
+      cyl(ivory, cx, 1.13, cz, 0.46, 0.035);
+      for (let k = 0; k < 32; k++) {
+        const a = (k * PI) / 16;
+        add(
+          unitBox,
+          dark,
+          cx + 0.39 * Math.sin(a),
+          1.153,
+          cz + 0.39 * Math.cos(a),
+          0.013,
+          0.008,
+          k % 4 ? 0.056 : 0.112,
+          0,
+          a,
+        );
+      }
+      add(unitBox, brass, cx, 1.17, cz, 0.054, 0.025, 0.62, 0, -0.52);
+      solid(cx, cz, 1.1, 1.1);
+      exhibit("vintage_cabinet_01", 5.9, 0, 3.4, 1.04, -PI / 2);
+      solid(5.9, 3.4, 1.1, 2.4);
+    }
+    if (id === "tau") {
+      const lacquer = standard("#221c21", 0.28, 0.22),
+        velvet = standard("#5d3540", 0, 0.88);
+      box(wood, 0, 5.35, 0, 16.2, 0.24, 14.25);
+      for (const x of [-7.76, 7.76]) {
+        for (const z of [-6.7, -3.35, 0, 3.35, 6.7]) {
+          cyl(antique, x, 2.6, z, 0.13, 5.2);
+          cyl(brass, x, 0.21, z, 0.24, 0.38);
+          solid(x, z, 0.45, 0.45);
+        }
+        for (const y of [0.15, 1.01, 5.12])
+          box(brass, x, y, 0, 0.14, 0.08, 13.7);
+      }
+      // A curved piano case, brass soundboard and individually spaced keys.
+      const px = -3.65,
+        pz = 0.38,
+        body = new T.Shape();
+      body.moveTo(-1.02, 0);
+      body.lineTo(1.02, 0);
+      body.lineTo(1.02, 0.46);
+      body.bezierCurveTo(1.03, 1.06, 0.24, 1, 0.16, 2.1);
+      body.bezierCurveTo(0.12, 2.96, -1.02, 2.94, -1.02, 2.45);
+      body.closePath();
+      const shell = new T.ExtrudeGeometry(body, {
+        depth: 0.29,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.025,
+        bevelSegments: 3,
+      });
+      add(shell, lacquer, px, 0.76, pz, 1, 1, 1, -PI / 2);
+      add(
+        new T.ShapeGeometry(body),
+        antique,
+        px,
+        1.056,
+        pz - 0.08,
+        0.91,
+        0.93,
+        1,
+        -PI / 2,
+      );
+      for (let i = 0; i < 40; i++) {
+        const x = -0.86 + 0.044 * i,
+          length = 2.3 - 1.86 * Math.max(0, (x + 0.22) / 1.1);
+        box(brass, px + x, 1.062, pz - 0.2 - length / 2, 0.006, 0.008, length);
+      }
+      for (let i = 0; i < 52; i++) {
+        const x = px - 0.918 + i * 0.036;
+        box(ivory, x, 0.908, pz + 0.17, 0.034, 0.07, 0.34);
+        if (i !== 51 && ![1, 4].includes(i % 7))
+          box(lacquer, x + 0.018, 0.96, pz + 0.107, 0.02, 0.056, 0.205);
+      }
+      for (const [dx, dz] of [
+        [-0.86, 0],
+        [0.86, 0],
+        [-0.55, -2.35],
+      ]) {
+        cyl(lacquer, px + dx, 0.39, pz + dz, 0.085, 0.78);
+        cyl(brass, px + dx, 0.055, pz + dz, 0.115, 0.09);
+      }
+      solid(px, pz - 1.12, 2.14, 3.25);
+      box(velvet, px, 0.53, pz + 1.24, 1.31, 0.22, 0.59);
+      for (const dx of [-0.52, 0.52])
+        for (const dz of [-0.2, 0.2])
+          cyl(wood, px + dx, 0.22, pz + 1.24 + dz, 0.05, 0.44);
+      solid(px, pz + 1.24, 1.31, 0.61);
+      box(velvet, px, 0.009, pz - 0.6, 4.1, 0.022, 5.8);
+      for (const z of [-4.5, 3.9]) {
+        cyl(antique, 6.6, 1.12, z, 0.052, 2.24);
+        cyl(brass, 6.6, 0.07, z, 0.31, 0.14);
+        add(ball, glow, 6.6, 2.29, z, 0.24, 0.31, 0.24);
+        solid(6.6, z, 0.6, 0.6);
+        const lamp = new T.PointLight("#ffd4a1", 18, 11);
+        lamp.position.set(6.6, 2.3, z);
+        scene.add(lamp);
+      }
     }
     if (id === "mare") scene.add(ocean());
     for (const [mat, geos] of batches) {

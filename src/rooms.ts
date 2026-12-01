@@ -71,6 +71,22 @@ export const rooms = [
       "白い塩の大地に一室だけが立つ。ガラスの屋根から落ちる陽光の中で振り返れば、門の内側には濃い樹陰がある。",
     color: "#edc78d",
   },
+  {
+    world: "Maui-Covenant",
+    room: "海図室（創作）",
+    en: "Chart Room",
+    id: "maui",
+    description: "海図机には動く島々の輪郭が描き重ねられ、帆布の日除けの下に測量具が並ぶ。門の向こうは夜の首都。",
+    color: "#85c9bd",
+  },
+  {
+    world: "Tau Ceti Center",
+    room: "河畔の音楽室（創作）",
+    en: "Riverside Music Salon",
+    id: "tau",
+    description: "グランドピアノの向こうでテティス河に首都の灯が映る。海図室へ通じる門からは昼の海がのぞく。",
+    color: "#b6a4d2",
+  },
 ];
 export const art = (id: string) =>
   import.meta.env.BASE_URL + "worlds/" + id + ".webp";
