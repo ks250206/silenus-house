@@ -50,6 +50,8 @@ npm run dev
 
 惑星の遠景、扉絵、門枠のアカンサス装飾には本作用の生成画像を使用。筏を囲む海は、複数の波を重ねて水面の形と反射を時間とともに変化させています。大理石と木材には Poly Haven の [Marble 01](https://polyhaven.com/a/marble_01) と [Brown Planks 03](https://polyhaven.com/a/brown_planks_03) の CC0 素材を使用しています。胸像、椅子、花器、戸棚、時計、鉢植え、鯨の像にも [Poly Haven の CC0 モデル](https://polyhaven.com/models)を用い、テクスチャを圧縮して同梱しました。各モデルのファイル名は素材 ID に対応します。
 
+ソル・ドラコニ・セプテムの氷とバーナードワールドの椅子には ambientCG の CC0 素材を使用しています。[Ice 001](https://ambientcg.com/view?id=Ice001)・[Fabric 026](https://ambientcg.com/view?id=Fabric026)
+
 ## 検証
 
 ```sh

@@ -66,10 +66,15 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       roughness: 0.68,
     });
   }
-  const [stone, wood] = await Promise.all([
+  const [stone, wood, glacier, upholstery] = await Promise.all([
     surface("marble_01", 1, "#ac9a82"),
     surface("brown_planks_03", 1, "#936446"),
+    surface("ice001", 1, "#87d6ea"),
+    surface("fabric026", 2, "#c4ccbd"),
   ]);
+  glacier.roughness = 0.48;
+  glacier.normalScale.set(0.8, 0.8);
+  upholstery.roughness = 0.96;
   const ivory = standard("#dbceab"),
     dark = standard("#393932", 0.23),
     brass = standard("#bd9457", 0.8, 0.32),
@@ -1391,6 +1396,8 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       box(wood, 0, 0.72, 6.85, 16, 0.15, 0.41);
     }
     furnishWorldwebRoom(id, {
+      glacier,
+      upholstery,
       add,
       box,
       cyl,
