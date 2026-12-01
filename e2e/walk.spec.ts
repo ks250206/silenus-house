@@ -4,6 +4,8 @@ for (const [origin, destination] of [
   ["Nordholm", "Kushpat Karakoram"],
   ["Kushpat Karakoram", "Lusus"],
   ["God’s Grove", "Hebron"],
+  ["Maui-Covenant", "Tau Ceti Center"],
+  ["Tau Ceti Center", "T’ien Shan"],
 ])
   test(`walk from ${origin} to ${destination} and back offline`, async ({
     page,
