@@ -24,7 +24,7 @@ npm run dev
 
 [参考プロジェクト](https://github.com/ks250206/campus-walking-sim)に合わせて TypeScript、React、Vite、WebGL 2 を採用。3D 描画は Three.js を使用します。各部屋は独立した空間です。門面には視点を移したカメラのレンダーターゲットを投影し、移動中の視差を維持します。全室の画像・ジオメトリ・シェーダーを散策前に準備し、境界通過時は座標だけを変換します。各室の二つの門を同じ壁面に置き、入室時の視界がその部屋の奥に向くようにしています。
 
-惑星の遠景と扉絵は本作用の生成画像。大理石と木材には Poly Haven の [Marble 01](https://polyhaven.com/a/marble_01) と [Brown Planks 03](https://polyhaven.com/a/brown_planks_03) の CC0 素材を使用しています。胸像、椅子、花器、戸棚、時計、鉢植え、鯨の像にも [Poly Haven の CC0 モデル](https://polyhaven.com/models)を用い、テクスチャを圧縮して同梱しました。各モデルのファイル名は素材 ID に対応します。
+惑星の遠景、扉絵、門枠のアカンサス装飾には本作用の生成画像を使用。筏を囲む海は、複数の波を重ねて水面の形と反射を時間とともに変化させています。大理石と木材には Poly Haven の [Marble 01](https://polyhaven.com/a/marble_01) と [Brown Planks 03](https://polyhaven.com/a/brown_planks_03) の CC0 素材を使用しています。胸像、椅子、花器、戸棚、時計、鉢植え、鯨の像にも [Poly Haven の CC0 モデル](https://polyhaven.com/models)を用い、テクスチャを圧縮して同梱しました。各モデルのファイル名は素材 ID に対応します。
 
 ## 検証
 

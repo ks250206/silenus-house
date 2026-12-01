@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gateX, HALF_DEPTH, PORTAL_RADIUS, type Obstacle } from "./walk";
+import { ocean } from "./ocean";
 import { rooms, art } from "./rooms";
 
 export type Residence = Awaited<ReturnType<typeof buildResidence>>;
@@ -19,7 +20,9 @@ const colors = ["#ffd6a0", "#c0e3e7", "#a9c4cc", "#fee2ee"];
 export async function buildResidence(renderer: T.WebGLRenderer) {
   const loader = new T.TextureLoader();
   const skies = await Promise.all(
-    rooms.map((r) => loader.loadAsync(art(r.id))),
+    rooms.map((r) =>
+      loader.loadAsync(art(r.id === "vector" ? "vector-horizon" : r.id)),
+    ),
   );
   async function surface(asset: string, repeat: number, tint: string) {
     const [map, normalMap, roughnessMap] = await Promise.all(
@@ -62,6 +65,19 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     emissiveIntensity: 2,
   });
   const gltf = new GLTFLoader();
+  const engraving = await loader.loadAsync(
+    import.meta.env.BASE_URL + "materials/archivolt.webp",
+  );
+  engraving.colorSpace = T.SRGBColorSpace;
+  engraving.wrapS = T.RepeatWrapping;
+  engraving.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const relief = new T.MeshStandardMaterial({
+    map: engraving,
+    bumpMap: engraving,
+    bumpScale: 0.026,
+    metalness: 0.36,
+    roughness: 0.43,
+  });
   const gallery = Object.fromEntries(
     await Promise.all(
       [
@@ -143,8 +159,9 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     // Keep the horizon sharp while filtering lighting at a much smaller resolution.
     sky.colorSpace = T.SRGBColorSpace;
     sky.wrapS = T.MirroredRepeatWrapping;
-    sky.repeat.set(4, 2);
-    sky.offset.set(0.42, -0.5);
+    sky.repeat.set(index === 0 ? 1 : 4, index === 0 ? 1.6 : 2);
+    sky.offset.set(index === 0 ? -0.05 : 0.42, index === 0 ? -0.3 : -0.5);
+    if (index === 0) sky.wrapS = T.RepeatWrapping;
     const skyDome = new T.Mesh(
       new T.SphereGeometry(1, 64, 32),
       new T.MeshBasicMaterial({
@@ -319,7 +336,41 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     box(dark, 0, -0.24, 0, 16.04, 0.32, 14.04);
     if (index !== 3) {
       for (const x of [-7.6, 7.6])
-        for (const z of [-6.55, -2.15, 2.15, 6.55]) column(x, z, 5.65);
+        for (const z of [-6.55, -2.15, 2.15, 6.55]) {
+          if (index === 2) {
+            box(black, x, 2.84, z, 0.32, 5.68, 0.42);
+            for (const dz of [-0.25, 0.25])
+              box(dark, x, 2.84, z + dz, 0.69, 5.68, 0.08);
+            for (const dx of [-0.28, 0.28])
+              for (const y of [0.3, 0.6, 4.9, 5.2])
+                add(ball, antique, x + dx, y, z + 0.31, 0.055, 0.055, 0.032);
+            solid(x, z, 0.72, 0.63);
+          } else column(x, z, 5.65);
+        }
+      if (index === 2) {
+        for (const x of [-6.9, 6.9])
+          for (const y of [3.6, 4.08, 4.62]) {
+            add(cylinder, black, x, y, 0, 0.16, 13.9, 0.16, PI / 2);
+            for (let z = -6; z <= 6; z += 2)
+              add(cylinder, antique, x, y, z, 0.184, 0.068, 0.184, PI / 2);
+          }
+        for (const z of [-4, 0, 4])
+          for (const x of [-5.75, 5.75]) {
+            add(
+              unitBox,
+              dark,
+              x,
+              4.9,
+              z,
+              3.7,
+              0.14,
+              0.24,
+              0,
+              0,
+              Math.sign(x) * 0.53,
+            );
+          }
+      }
       for (const x of [-7.65, 7.65]) {
         for (const [y, w, h] of [
           [5.66, 0.94, 0.27],
@@ -404,6 +455,36 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
             cyl(antique, px + dx, h / 2, z + 0.27 * face, 0.033, h);
         for (const y of [0.13, 0.32, h - 0.14, h + 0.02])
           box(brass, px, y, z, 0.75, 0.09, 0.66);
+      }
+      // Map the frieze along the curve so the relief follows the stone joints.
+      const segments = 96,
+        band = new T.PlaneGeometry(1, 1, segments, 1);
+      const bandPos = band.attributes.position,
+        bandUV = band.attributes.uv;
+      for (let vertex = 0; vertex < bandPos.count; vertex++) {
+        const u = bandUV.getX(vertex),
+          v = bandUV.getY(vertex),
+          theta = (1 - u) * PI;
+        const radius = r + 0.15 + v * 0.34;
+        bandPos.setXYZ(
+          vertex,
+          Math.cos(theta) * radius,
+          Math.sin(theta) * radius,
+          0,
+        );
+        bandUV.setXY(vertex, u * 8, v);
+      }
+      band.computeVertexNormals();
+      add(band, relief, x, h, z + 0.162);
+      for (const sign of [-1, 1]) {
+        const px = x + sign * (r + 0.32);
+        const panel = new T.PlaneGeometry(1, 1);
+        panel.rotateZ(PI / 2);
+        const uv = panel.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);
+        add(panel, relief, px, h / 2, z + 0.314, 0.38, 1.91, 1);
+        box(stone, px, 0.115, z, 0.88, 0.23, 0.83);
+        box(antique, px, h - 0.28, z, 0.74, 0.045, 0.67);
       }
       const shape = new T.Shape();
       shape.moveTo(-r, -0.04);
@@ -719,27 +800,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         }
       }
     }
-    if (index === 3) {
-      const sea = new T.Mesh(
-        new T.PlaneGeometry(1200, 1200),
-        new T.MeshPhysicalMaterial({
-          color: "#877599",
-          metalness: 0.52,
-          roughness: 0.19,
-          normalMap: wood.normalMap,
-          normalScale: new T.Vector2(0.18, 0.07),
-        }),
-      );
-      sea.rotation.x = -PI / 2;
-      sea.position.y = -0.55;
-      scene.add(sea);
-      const normal = wood.normalMap!.clone();
-      normal.repeat.set(145, 65);
-      sea.material.normalMap = normal;
-      sea.onBeforeRender = () => {
-        normal.offset.y = (performance.now() * 0.000012) % 1;
-      };
-    }
+    if (index === 3) scene.add(ocean());
     for (const [mat, geos] of batches) {
       // Primitive geometries share position, UV and normal channels. Normalize indexing for extrusion.
       const normalized = geos.map((g) => (g.index ? g.toNonIndexed() : g));
@@ -751,7 +812,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       normalized.forEach((g) => g.dispose());
       geos.forEach((g) => g.dispose());
     }
-    return { scene, solids, gates, sky, env };
+    return { scene, solids, gates };
   });
   pmrem.dispose();
   return worlds;
