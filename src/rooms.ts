@@ -18,6 +18,24 @@ export const rooms = [
     color: "#8bb3b2",
   },
   {
+    world: "Nordholm",
+    room: "図書室",
+    en: "Glacier Library",
+    id: "nordholm",
+    description:
+      "緑の空の下を氷河が流れる。書架の間を抜け、短い階段を下りた先の門から塔の書斎へ。",
+    color: "#9fcbbf",
+  },
+  {
+    world: "Kushpat Karakoram",
+    room: "塔の書斎",
+    en: "Tower Study",
+    id: "kushpat",
+    description:
+      "偏光ガラスの向こうに、人里から遠く離れた山脈が広がる。書斎の出口はルーサスの地下深くに通じている。",
+    color: "#bec9e7",
+  },
+  {
     world: "Lusus",
     room: "運動室",
     en: "Exercise Room",
@@ -34,6 +52,24 @@ export const rooms = [
     description:
       "壁も天井もない筏に、浴室だけが浮かぶ。紫の海と空の境目まで、さざ波が続いている。",
     color: "#b3a3c6",
+  },
+  {
+    world: "God’s Grove",
+    room: "世界樹の寝室",
+    en: "Worldtree Bedchamber",
+    id: "grove",
+    description:
+      "サイリーナスとヘレンダが眠る部屋は、三百メートルの世界樹の枝の上。梢の向こうに、ヘブロンの塩原へ続く門がある。",
+    color: "#aec998",
+  },
+  {
+    world: "Hebron",
+    room: "塩原のサンルーム",
+    en: "Saltflat Solarium",
+    id: "hebron",
+    description:
+      "白い塩の大地に一室だけが立つ。ガラスの屋根から落ちる陽光の中で振り返れば、門の内側には濃い樹陰がある。",
+    color: "#edc78d",
   },
 ];
 export const art = (id: string) =>

@@ -191,7 +191,7 @@ function App() {
           </div>
           <div className="caption">
             <span className="diamond" /> {r.en.toUpperCase()}
-            <i /> {pad(selected)} / 04
+            <i /> {pad(selected)} / {pad(rooms.length - 1)}
           </div>
         </section>
         <section className="index">
@@ -203,7 +203,7 @@ function App() {
               <h2>部屋を選ぶ</h2>
             </div>
             <div className="count">
-              <Compass size={15} /> <span>4 WORLDS</span>
+              <Compass size={15} /> <span>{rooms.length} ROOMS</span>
             </div>
           </div>
           <div className="cards">
@@ -309,7 +309,7 @@ function App() {
             </>
           ) : (
             <>
-              <p>四つの部屋は下の順に環を描き、どの門も両方向に通れます。</p>
+              <p>部屋は下の順に環を描き、どの門も両方向に通れます。</p>
               {rooms.map((rm, i) => (
                 <button
                   className="atlas-row"
