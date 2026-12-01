@@ -1,10 +1,11 @@
+import { rooms } from "./rooms.ts";
 // Both gates open into the room from the same wall. A half-turn joins their local frames.
 export const HALF_DEPTH = 7;
 export const HALF_WIDTH = 8;
 export const PORTAL_RADIUS = 1.65;
 export const gateX = (direction: number) => (direction < 0 ? 0 : 5);
 export const adjacent = (room: number, direction: number) =>
-  (room - direction + 4) % 4;
+  (room - direction + rooms.length) % rooms.length;
 export const throughX = (x: number, dir: number) =>
   gateX(-dir) - (x - gateX(dir));
 export const throughZ = (z: number) => -2 * HALF_DEPTH - z;

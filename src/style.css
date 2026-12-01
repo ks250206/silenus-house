@@ -93,12 +93,19 @@ nav i,
   position: relative;
   min-height: 414px;
   height: clamp(414px, 55vh, 720px);
-  background-size: cover;
-  background-position: center 54%;
   border-bottom: 1px solid #65533b;
   isolation: isolate;
   display: flex;
   align-items: center;
+}
+.hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
 }
 .shade {
   position: absolute;
@@ -473,11 +480,14 @@ dialog::backdrop {
   }
   .hero {
     height: 51vh;
-    background-position: 56% center;
+
     min-height: 380px;
   }
   .hero-content {
     padding-bottom: 36px;
+  }
+  .hero-art {
+    object-position: 56% center;
   }
   .hero h1 {
     font-size: 65px;

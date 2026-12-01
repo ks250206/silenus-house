@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gateX, HALF_DEPTH, PORTAL_RADIUS, type Obstacle } from "./walk";
+import { libraryStairs } from "./stairs";
 import { ocean } from "./ocean";
 import { rooms, art } from "./rooms";
 
@@ -16,7 +17,16 @@ const unitBox = new T.BoxGeometry();
 const cylinder = new T.CylinderGeometry(1, 1, 1, 24);
 const ball = new T.SphereGeometry(1, 28, 18);
 
-const colors = ["#ffd6a0", "#c0e3e7", "#a9c4cc", "#fee2ee"];
+const lightColors: Record<string, string> = {
+  vector: "#ffd6a0",
+  nevermore: "#c0e3e7",
+  lusus: "#a9c4cc",
+  mare: "#fee2ee",
+  nordholm: "#d6efe6",
+  kushpat: "#efdee7",
+  grove: "#ffdd9c",
+  hebron: "#fff1d5",
+};
 export async function buildResidence(renderer: T.WebGLRenderer) {
   const loader = new T.TextureLoader();
   const skies = await Promise.all(
@@ -103,6 +113,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
   );
   const pmrem = new T.PMREMGenerator(renderer);
   const worlds = skies.map((sky, index) => {
+    const id = rooms[index].id;
     const scene = new T.Scene(),
       solids: Obstacle[] = [],
       gates: T.Mesh<T.ShapeGeometry, T.ShaderMaterial>[] = [];
@@ -152,16 +163,19 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     const env = new T.CanvasTexture(pano);
     env.colorSpace = T.SRGBColorSpace;
     env.mapping = T.EquirectangularReflectionMapping;
-    scene.background = new T.Color(colors[index]);
+    scene.background = new T.Color(lightColors[id]);
     scene.environment = pmrem.fromEquirectangular(env).texture;
     scene.environmentIntensity = 0.72;
     env.dispose();
     // Keep the horizon sharp while filtering lighting at a much smaller resolution.
     sky.colorSpace = T.SRGBColorSpace;
     sky.wrapS = T.MirroredRepeatWrapping;
-    sky.repeat.set(index === 0 ? 1 : 4, index === 0 ? 1.6 : 2);
-    sky.offset.set(index === 0 ? -0.05 : 0.42, index === 0 ? -0.3 : -0.5);
-    if (index === 0) sky.wrapS = T.RepeatWrapping;
+    sky.repeat.set(id === "vector" ? 1 : 4, id === "vector" ? 1.6 : 2);
+    sky.offset.set(
+      id === "vector" ? -0.05 : 0.42,
+      id === "vector" ? -0.3 : -0.5,
+    );
+    if (id === "vector") sky.wrapS = T.RepeatWrapping;
     const skyDome = new T.Mesh(
       new T.SphereGeometry(1, 64, 32),
       new T.MeshBasicMaterial({
@@ -180,15 +194,21 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
     };
     scene.add(skyDome);
     const hemi = new T.HemisphereLight(
-      colors[index],
-      index === 2 ? "#282e31" : "#655442",
+      lightColors[id],
+      id === "lusus" ? "#282e31" : "#655442",
       1.15,
     );
     scene.add(hemi);
-    const sun = new T.DirectionalLight(colors[index], index === 2 ? 1.4 : 2.95);
+    const sun = new T.DirectionalLight(
+      lightColors[id],
+      id === "lusus" ? 1.4 : 2.95,
+    );
     sun.position.set(14, 11, -9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = ["nordholm", "kushpat", "grove", "hebron"].includes(id)
+      ? 1024
+      : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(sun.shadow.camera, {
       left: -16,
       right: 16,
@@ -329,15 +349,16 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       add(trim, brass, x, base, z, 1, 1, 1, 0, angle);
     }
     // The grille, furniture and trim are batched by finish after construction.
-    const floor = index === 3 ? wood : index === 2 ? black : stone;
+    const floor =
+      id === "mare" || id === "grove" ? wood : id === "lusus" ? black : stone;
     for (let ix = 0; ix < 8; ix++)
       for (let iz = 0; iz < 7; iz++)
         box(floor, -7 + ix * 2, -0.095, -6 + iz * 2, 1.993, 0.18, 1.993);
     box(dark, 0, -0.24, 0, 16.04, 0.32, 14.04);
-    if (index !== 3) {
+    if (["vector", "nevermore", "lusus", "nordholm"].includes(id)) {
       for (const x of [-7.6, 7.6])
         for (const z of [-6.55, -2.15, 2.15, 6.55]) {
-          if (index === 2) {
+          if (id === "lusus") {
             box(black, x, 2.84, z, 0.32, 5.68, 0.42);
             for (const dz of [-0.25, 0.25])
               box(dark, x, 2.84, z + dz, 0.69, 5.68, 0.08);
@@ -347,7 +368,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
             solid(x, z, 0.72, 0.63);
           } else column(x, z, 5.65);
         }
-      if (index === 2) {
+      if (id === "lusus") {
         for (const x of [-6.9, 6.9])
           for (const y of [3.6, 4.08, 4.62]) {
             add(cylinder, black, x, y, 0, 0.16, 13.9, 0.16, PI / 2);
@@ -383,7 +404,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         for (let z = -6.7; z < 7; z += 0.49)
           cyl(antique, x, 0.55, z, 0.055, 0.68);
       }
-      if (index !== 2) {
+      if (id !== "lusus") {
         for (const x of [-7.48, 7.48])
           for (const z of [-4.35, 0, 4.35])
             arcade(x, z, x > 0 ? -PI / 2 : PI / 2, 4.34, 3.32);
@@ -403,7 +424,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
             [0.1, 0.86],
           ]);
       }
-      box(index === 2 ? dark : wood, 0, 6.23, 0, 16.3, 0.24, 14.25);
+      box(id === "lusus" ? dark : wood, 0, 6.23, 0, 16.3, 0.24, 14.25);
       for (let x = -8; x <= 8; x += 2)
         box(antique, x, 6.025, 0, 0.14, 0.21, 14);
       for (let z = -7; z <= 7; z += 2) box(antique, 0, 6.02, z, 16, 0.22, 0.13);
@@ -545,7 +566,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         add(ball, glow, x + dx, cy + 0.29, z, 0.025, 0.065, 0.025);
       }
     }
-    if (index === 0 || index === 1) {
+    if (id === "vector" || id === "nevermore") {
       // Border the stone pavement with double brass filets and contrasting stone.
       for (const x of [-6.55, 6.55])
         for (const dx of [-0.1, 0.1])
@@ -582,7 +603,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         add(rose, brass, 1.7, 0.018, 0.85);
       }
     }
-    if (index === 0) {
+    if (id === "vector") {
       exhibit("vintage_cabinet_01", -5.5, 0, -5.9, 1.35);
       solid(-5.5, -5.9, 2.4, 0.85);
       exhibit("mantel_clock_01", -5.4, 1.35, -5.85, 0.63);
@@ -647,7 +668,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
             box(brass, tx + s * 0.76, 1.134, z + dz, 0.28, 0.015, 0.026);
         }
       for (const z of [-2.75, 0, 2.75]) candles(tx, 1.14, z);
-    } else if (index === 1) {
+    } else if (id === "nevermore") {
       exhibit("potted_plant_02", -6.2, 0, -4.8, 1.92);
       solid(-6.2, -4.8, 1, 1);
       box(stone, -4.9, 0.52, 4.82, 2.4, 1.04, 1.25);
@@ -682,7 +703,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
           0.12 * i,
         );
       candles(-3.35, 0.64, 0);
-    } else if (index === 2) {
+    } else if (id === "lusus") {
       for (const x of [-5.8, -3.5]) {
         for (const z of [-2, 2]) {
           cyl(black, x, 1.02, z, 0.09, 2.04);
@@ -707,7 +728,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       }
       for (const x of [-7.2, 7.2])
         for (let z = -5; z <= 5; z += 2) box(glow, x, 4.9, z, 0.07, 0.07, 1.25);
-    } else {
+    } else if (id === "mare") {
       for (const [x, z] of [
         [-4.6, 1.2],
         [-4.6, -0.65],
@@ -749,7 +770,7 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
       cyl(brass, 5.12, 2.69, -2.8, 0.21, 0.06);
       solid(5.8, -2.8, 0.1, 0.1);
     }
-    if (index === 0 || index === 1) {
+    if (id === "vector" || id === "nevermore") {
       for (const z of [-3.1, 3.1]) {
         const x = -3.45;
         cyl(brass, x, 4.96, z, 0.028, 2.13);
@@ -800,7 +821,283 @@ export async function buildResidence(renderer: T.WebGLRenderer) {
         }
       }
     }
-    if (index === 3) scene.add(ocean());
+    if (id === "nordholm") {
+      const { start, run, rise, steps } = libraryStairs;
+      const height = rise * steps;
+      for (let i = 0; i < steps; i++) {
+        const y = rise * (i + 1),
+          z = start + run * (i + 0.5);
+        box(stone, 0, y / 2, z, 16, y, run);
+        box(brass, 0, y + 0.002, z - run * 0.45, 15.9, 0.006, 0.025);
+      }
+      const landing = start + steps * run;
+      box(wood, 0, height / 2, (7 + landing) / 2, 16, height, 7 - landing);
+      const bindings = [
+        "#483231",
+        "#384b47",
+        "#796343",
+        "#535978",
+        "#9e724d",
+      ].map((c) => standard(c));
+      // Low stacks leave an uninterrupted view of the glacier above the books.
+      for (const side of [-1, 1])
+        for (const z of [0.05, 3.8]) {
+          const x = side * 6.08;
+          box(wood, x + side * 0.29, height + 1.29, z, 0.09, 2.58, 3.4);
+          for (const end of [-1, 1])
+            box(wood, x, height + 1.29, z + end * 1.69, 0.67, 2.58, 0.09);
+          for (let row = 0; row <= 4; row++) {
+            const shelf = height + 0.11 + row * 0.6;
+            box(wood, x, shelf, z, 0.7, 0.09, 3.46);
+            if (row === 4) continue;
+            for (let book = 0; book < 19; book++) {
+              const h = 0.38 + 0.11 * (0.5 + 0.5 * Math.sin(book * 7 + row)),
+                bz = z - 1.51 + book * 0.163;
+              box(
+                bindings[(book + row * 2) % bindings.length],
+                x - side * 0.04,
+                shelf + 0.045 + h / 2,
+                bz,
+                0.4,
+                h,
+                0.14,
+              );
+              for (const offset of [0.1, h - 0.09])
+                box(
+                  brass,
+                  x - side * 0.245,
+                  shelf + 0.045 + offset,
+                  bz,
+                  0.013,
+                  0.018,
+                  0.125,
+                );
+            }
+          }
+          solid(x, z, 0.74, 3.48);
+        }
+      box(wood, -3.3, height + 1.01, 1.4, 1.7, 0.12, 2.85);
+      for (const x of [-3.98, -2.62])
+        for (const z of [0.23, 2.57])
+          cyl(antique, x, height + 0.48, z, 0.055, 0.96);
+      solid(-3.3, 1.4, 1.72, 2.87);
+      candles(-3.15, height + 1.08, 2.28);
+      for (let i = 0; i < 3; i++)
+        add(
+          unitBox,
+          bindings[i],
+          -3.5,
+          height + 1.12 + i * 0.09,
+          1.1,
+          0.61,
+          0.09,
+          0.85,
+          0,
+          0.09 * i,
+        );
+      exhibit("dining_chair_02", -1.98, height, 1.4, 1.15, -PI / 2);
+      solid(-1.98, 1.4, 0.7, 0.7);
+    }
+    if (id === "kushpat" || id === "hebron") {
+      const tower = id === "kushpat";
+      const glass = new T.MeshPhysicalMaterial({
+        color: tower ? "#98b5ce" : "#ddd2a9",
+        transparent: true,
+        opacity: tower ? 0.09 : 0.065,
+        roughness: 0.16,
+        metalness: 0.26,
+        side: T.DoubleSide,
+        depthWrite: false,
+      });
+      const pane = (
+        x: number,
+        y: number,
+        z: number,
+        w: number,
+        h: number,
+        angle = 0,
+        tilt = 0,
+      ) => {
+        const mesh = new T.Mesh(new T.PlaneGeometry(w, h), glass);
+        mesh.position.set(x, y, z);
+        mesh.rotation.set(tilt, angle, 0, "YXZ");
+        scene.add(mesh);
+      };
+      const frame = tower ? dark : ivory;
+      for (const side of [-1, 1]) {
+        for (let z = -6.9; z <= 7; z += 2.3)
+          box(frame, side * 7.96, 2.59, z, 0.095, 5.18, 0.095);
+        pane(side * 7.96, 2.59, 0, 13.9, 5.18, PI / 2);
+        box(frame, side * 7.96, 5.16, 0, 0.18, 0.19, 14);
+        for (const y of [0.22, 0.88])
+          box(antique, side * 7.96, y, 0, 0.067, 0.06, 14);
+      }
+      for (let x = -8; x <= 8; x += 2)
+        box(frame, x, 2.59, 6.96, 0.085, 5.18, 0.085);
+      pane(0, 2.59, 6.96, 16, 5.18);
+      box(frame, 0, 5.16, 6.96, 16, 0.19, 0.17);
+      pane(-5.08, 2.59, -6.98, 5.7, 5.18);
+      box(frame, -5.08, 5.16, -6.98, 5.7, 0.19, 0.17);
+      if (tower) {
+        box(wood, 0, 5.33, 0, 16.2, 0.21, 14.2);
+        for (let x = -7; x <= 7; x += 2)
+          box(brass, x, 5.19, 0, 0.035, 0.06, 14);
+        // Manuscript leaves, pen and armillary sit on the writing desk.
+        box(wood, -3.92, 0.95, 1.0, 3.15, 0.13, 1.46);
+        solid(-3.92, 1, 3.2, 1.5);
+        for (const x of [-5.22, -2.62])
+          for (const z of [0.45, 1.55]) cyl(antique, x, 0.45, z, 0.061, 0.9);
+        for (let i = 0; i < 6; i++)
+          add(
+            unitBox,
+            linen,
+            -3.95,
+            1.02 + i * 0.006,
+            1.12,
+            0.5,
+            0.009,
+            0.69,
+            0,
+            i * 0.04,
+          );
+        add(
+          cylinder,
+          brass,
+          -3.54,
+          1.045,
+          1.12,
+          0.018,
+          0.34,
+          0.018,
+          PI / 2,
+          0.34,
+        );
+        cyl(brass, -4.99, 1.07, 0.88, 0.19, 0.11);
+        for (const tilt of [0, PI / 3, -PI / 3])
+          add(
+            new T.TorusGeometry(0.27, 0.013, 8, 48),
+            brass,
+            -4.99,
+            1.39,
+            0.88,
+            1,
+            1,
+            1,
+            0.46,
+            tilt,
+          );
+        add(ball, antique, -4.99, 1.39, 0.88, 0.105, 0.105, 0.105);
+        exhibit("dining_chair_02", -3.92, 0, 2.4, 1.18, PI);
+        solid(-3.92, 2.4, 0.72, 0.72);
+        box(linen, -4, 0.016, 1.4, 4.65, 0.035, 4.12);
+      } else {
+        // Shed two glass roof slopes onto the longitudinal eaves.
+        for (const side of [-1, 1]) {
+          const slope = Math.atan2(2.42, 8);
+          const roof = new T.Mesh(
+            new T.PlaneGeometry(Math.hypot(8, 2.42), 14),
+            glass,
+          );
+          roof.rotation.order = "ZXY";
+          roof.rotation.set(-PI / 2, 0, -side * slope, "ZXY");
+          roof.position.set(side * 4, 6.38, 0);
+          scene.add(roof);
+          for (let z = -7; z <= 7; z += 2)
+            add(
+              unitBox,
+              frame,
+              side * 4,
+              6.38,
+              z,
+              Math.hypot(8, 2.42),
+              0.11,
+              0.095,
+              0,
+              0,
+              -side * slope,
+            );
+        }
+        box(antique, 0, 7.59, 0, 0.15, 0.17, 14);
+        for (const z of [-0.8, 2.25]) {
+          box(wood, -4.8, 0.42, z, 3.12, 0.19, 0.97);
+          box(linen, -4.8, 0.55, z, 3.03, 0.13, 0.92);
+          add(unitBox, linen, -6.09, 0.81, z, 0.94, 0.15, 0.92, 0, 0, -0.62);
+          for (const x of [-6.09, -3.49])
+            for (const dz of [-0.35, 0.35])
+              cyl(brass, x, 0.19, z + dz, 0.048, 0.38);
+          solid(-4.8, z, 3.15, 1.0);
+        }
+        exhibit("potted_plant_02", -6.76, 0, 4.4, 1.95);
+        solid(-6.76, 4.4, 0.9, 0.9);
+        cyl(brass, -4.4, 0.64, 0.72, 0.47, 0.075);
+        cyl(brass, -4.4, 0.32, 0.72, 0.055, 0.64);
+        exhibit("brass_vase_03", -4.4, 0.68, 0.72, 0.31);
+        solid(-4.4, 0.72, 0.92, 0.92);
+      }
+    }
+    if (id === "grove") {
+      // Large tapered limbs cradle the platform; the swaying horizon gives a fixed reference outside.
+      const limb = (a: T.Vector3, b: T.Vector3, r0: number, r1: number) => {
+        const delta = b.clone().sub(a),
+          mid = a.clone().lerp(b, 0.5);
+        const g = new T.CylinderGeometry(r1, r0, delta.length(), 24);
+        g.applyQuaternion(
+          new T.Quaternion().setFromUnitVectors(
+            new T.Vector3(0, 1, 0),
+            delta.normalize(),
+          ),
+        );
+        add(g, wood, mid.x, mid.y, mid.z);
+      };
+      for (const side of [-1, 1]) {
+        limb(
+          new T.Vector3(side * 12, -9, -3),
+          new T.Vector3(side * 9, 8, 3),
+          2.65,
+          1.17,
+        );
+        limb(
+          new T.Vector3(side * 10, -2, 0),
+          new T.Vector3(-side * 4, -1, 4),
+          1.36,
+          0.49,
+        );
+        limb(
+          new T.Vector3(side * 9.6, 4.3, 1.8),
+          new T.Vector3(side * 4, 8, -4),
+          0.82,
+          0.22,
+        );
+        box(wood, side * 7.88, 0.83, 0, 0.12, 0.12, 14);
+        for (let z = -6.8; z < 7; z += 1.7)
+          cyl(wood, side * 7.88, 0.43, z, 0.095, 0.86);
+      }
+      box(wood, 0, 0.83, 6.94, 16, 0.12, 0.12);
+      for (let x = -7.8; x < 8; x += 1.56)
+        cyl(wood, x, 0.43, 6.94, 0.095, 0.86);
+      box(wood, -4.13, 0.37, 1.38, 3.34, 0.53, 4.38);
+      box(linen, -4.13, 0.72, 1.38, 3.26, 0.3, 4.25);
+      const silk = standard("#52766e", 0.04, 0.76);
+      box(silk, -4.13, 0.91, 0.91, 3.29, 0.09, 3.04);
+      for (const x of [-5.8, -2.46])
+        for (const z of [-0.81, 3.57]) {
+          cyl(wood, x, 1.76, z, 0.079, 3.52);
+          add(ball, brass, x, 3.55, z, 0.12, 0.12, 0.12);
+        }
+      for (const x of [-5.8, -2.46]) box(wood, x, 3.42, 1.38, 0.14, 0.14, 4.48);
+      box(linen, -4.13, 3.49, 1.38, 3.5, 0.055, 4.5);
+      for (const x of [-4.94, -3.33])
+        add(ball, linen, x, 0.96, 2.99, 0.71, 0.19, 0.4);
+      solid(-4.13, 1.38, 3.55, 4.55);
+      exhibit("vintage_cabinet_01", 5.8, 0, 2.56, 1.16, -PI / 2);
+      solid(5.8, 2.56, 1.2, 2.6);
+      const centerSky = skyDome.onBeforeRender;
+      skyDome.onBeforeRender = function (...args) {
+        this.rotation.z = 0.009 * Math.sin(performance.now() * 0.00058);
+        centerSky.apply(this, args);
+      };
+    }
+    if (id === "mare") scene.add(ocean());
     for (const [mat, geos] of batches) {
       // Primitive geometries share position, UV and normal channels. Normalize indexing for extrusion.
       const normalized = geos.map((g) => (g.index ? g.toNonIndexed() : g));

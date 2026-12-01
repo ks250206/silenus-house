@@ -1,3 +1,5 @@
+import { rooms } from "./rooms";
+import { libraryFloorHeight } from "./stairs";
 import * as T from "three";
 import { buildResidence, type Residence } from "./architecture";
 import {
@@ -285,7 +287,11 @@ export class WalkEngine {
         this.change(this.pose.room);
       }
     }
-    this.camera.position.set(this.pose.x, 1.73, this.pose.z);
+    const elevation =
+      rooms[this.pose.room].id === "nordholm"
+        ? libraryFloorHeight(this.pose.z)
+        : 0;
+    this.camera.position.set(this.pose.x, 1.73 + elevation, this.pose.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0, "YXZ");
     this.render();
     this.frame = requestAnimationFrame(this.tick);
