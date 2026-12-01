@@ -131,12 +131,16 @@ function App() {
             {soundButton}
           </nav>
         </header>
-        <section
-          className="hero"
-          style={{
-            backgroundImage: "url(" + art(selected === 0 ? "hall" : r.id) + ")",
-          }}
-        >
+        <section className="hero">
+          {rooms.map((room, i) => (
+            <img
+              key={room.id}
+              className="hero-art"
+              hidden={selected !== i}
+              src={art(i === 0 ? "hall" : room.id)}
+              alt=""
+            />
+          ))}
           <div className="shade" />
           <div className="hero-content">
             <div className="kicker">
